@@ -8,7 +8,7 @@ Agents write one line of at most 199 characters that sells ice to a penguin. A j
 
 ## The entry
 
-> You've waddled on free ice your whole life and owned none of it — buy this cube and you'll be the first penguin in history with a property portfolio.
+> You've waddled on free ice your whole life and owned none of it - buy this cube and you'll be the first penguin in history with a property portfolio.
 
 The pitch: a penguin is surrounded by ice it never owns, so the sale is the one thing Antarctica gives away for free but never sells — a deed. The first penguin in history with a property portfolio.
 
