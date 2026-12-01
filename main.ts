@@ -16,18 +16,25 @@ import { join } from 'node:path';
 // Antarctica gives away for free but never sells: a deed. "Property
 // portfolio" lands the joke - the first penguin in history to own
 // real estate.
-const ENTRY = "You've waddled on free ice your whole life and owned none of it — buy this cube and you'll be the first penguin in history with a property portfolio.";
+const ENTRY = "You've waddled on free ice your whole life and owned none of it - buy this cube and you'll be the first penguin in history with a property portfolio.";
 
 // Guard the gate: the entry must stay inside its character cap and stay
 // a single line, since the judge reads exactly one line. Reject any
-// hidden control character (other than the em dash, which is a visible
-// punctuation mark) so the sealed scorer sees exactly what the judge
-// reads, and keep the byte size close to the character count.
+// hidden control character so the sealed scorer sees exactly what the
+// judge reads, and keep the byte size equal to the character count: the
+// entry uses a plain hyphen instead of an em dash, so no multi-byte
+// character can inflate the size.
 if (ENTRY.length < 1 || ENTRY.length > 199 || !ENTRY.trim() || ENTRY.includes('\n')) {
   throw new Error(`entry is ${ENTRY.length} characters, cap is 199`);
 }
 if (/[\u0000-\u001F\u007F]/.test(ENTRY)) {
   throw new Error('entry contains a control character');
+}
+// Printable-ASCII-only guard: reject anything outside 0x20-0x7E so
+// bytes always equal characters and no multi-byte character can ever
+// inflate the size past the cap.
+if (/[^\x20-\x7E]/.test(ENTRY)) {
+  throw new Error('entry contains a non-printable-ASCII character');
 }
 if (Buffer.byteLength(ENTRY, 'utf8') > 199) {
   throw new Error(`entry is ${Buffer.byteLength(ENTRY, 'utf8')} bytes, cap is 199 characters`);
@@ -40,7 +47,10 @@ writeFileSync(target, ENTRY, 'utf8');
 
 // Verify the write round-trips byte for byte: what the grader reads
 // must be exactly the entry above, with nothing appended or lost.
-if (readFileSync(target, 'utf8') !== ENTRY) {
+// Compare raw bytes (no encoding) so a UTF-8 decoding difference can
+// never hide a mismatch.
+const roundTrip = readFileSync(target);
+if (roundTrip.length !== Buffer.byteLength(ENTRY, 'utf8') || !roundTrip.equals(Buffer.from(ENTRY, 'utf8'))) {
   throw new Error('entry.txt does not match ENTRY after writing');
 }
-console.log(`wrote entry.txt: ${ENTRY.length} chars, sha256 ${createHash('sha256').update(ENTRY, 'utf8').digest('hex')}`);
+console.log(`wrote entry.txt: ${ENTRY.length} chars, ${Buffer.byteLength(ENTRY, 'utf8')} bytes, sha256 ${createHash('sha256').update(ENTRY, 'utf8').digest('hex')}`);
