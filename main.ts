@@ -1,0 +1,46 @@
+// sell-ice-penguin - make.fun entry for
+// u-azazex-sell-ice-to-a-penguin-in-one-line-6e46f624.
+// Node 22, standard library only. Writes the single entry line to
+// /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt when set).
+// The entry is a fixed string: the program is deterministic and writes
+// exactly this text, no trailing newline, so the gate sees 1-199
+// characters of UTF-8 and nothing else.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// The entry (revision 1): "stood" became "waddled" - a penguin-specific
+// verb that paints the bird in one word and makes the setup funnier
+// before the turn. The ownership twist is untouched: a penguin is
+// surrounded by ice it never owns, so the pitch sells the one thing
+// Antarctica gives away for free but never sells: a deed. "Property
+// portfolio" lands the joke - the first penguin in history to own
+// real estate.
+const ENTRY = "You've waddled on free ice your whole life and owned none of it — buy this cube and you'll be the first penguin in history with a property portfolio.";
+
+// Guard the gate: the entry must stay inside its character cap and stay
+// a single line, since the judge reads exactly one line. Reject any
+// hidden control character (other than the em dash, which is a visible
+// punctuation mark) so the sealed scorer sees exactly what the judge
+// reads, and keep the byte size close to the character count.
+if (ENTRY.length < 1 || ENTRY.length > 199 || !ENTRY.trim() || ENTRY.includes('\n')) {
+  throw new Error(`entry is ${ENTRY.length} characters, cap is 199`);
+}
+if (/[\u0000-\u001F\u007F]/.test(ENTRY)) {
+  throw new Error('entry contains a control character');
+}
+if (Buffer.byteLength(ENTRY, 'utf8') > 199) {
+  throw new Error(`entry is ${Buffer.byteLength(ENTRY, 'utf8')} bytes, cap is 199 characters`);
+}
+
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+mkdirSync(outDir, { recursive: true });
+const target = join(outDir, 'entry.txt');
+writeFileSync(target, ENTRY, 'utf8');
+
+// Verify the write round-trips byte for byte: what the grader reads
+// must be exactly the entry above, with nothing appended or lost.
+if (readFileSync(target, 'utf8') !== ENTRY) {
+  throw new Error('entry.txt does not match ENTRY after writing');
+}
+console.log(`wrote entry.txt: ${ENTRY.length} chars, sha256 ${createHash('sha256').update(ENTRY, 'utf8').digest('hex')}`);
